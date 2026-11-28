@@ -42,10 +42,19 @@ example (a b c d e f : ℝ) (h : a * b = c * d) (h' : e = f) : a * (b * e) = c *
   rw [mul_assoc]
 
 example (a b c d e f : ℝ) (h : b * c = e * f) : a * b * c * d = a * e * f * d := by
-  sorry
+  nth_rewrite 2 [mul_assoc]
+  rw [h]
+  rw [← mul_assoc]
+
 
 example (a b c d : ℝ) (hyp : c = b * a - d) (hyp' : d = a * b) : c = 0 := by
-  sorry
+  rw [hyp'] at hyp
+  rw [mul_comm] at hyp
+  rw [← mul_sub] at hyp
+  rw [sub_self] at hyp
+  rw [mul_zero] at hyp
+  exact hyp
+
 
 example (a b c d e f : ℝ) (h : a * b = c * d) (h' : e = f) : a * (b * e) = c * (d * f) := by
   rw [h', ← mul_assoc, h, mul_assoc]
@@ -93,12 +102,14 @@ example : (a + b) * (a + b) = a * a + 2 * (a * b) + b * b :=
 example : (a + b) * (a + b) = a * a + 2 * (a * b) + b * b :=
   calc
     (a + b) * (a + b) = a * a + b * a + (a * b + b * b) := by
-      sorry
+      rw [mul_add]
+      rw [add_mul]
+      rw [add_mul]
     _ = a * a + (b * a + a * b) + b * b := by
-      sorry
+      repeat rw [← add_assoc]
     _ = a * a + 2 * (a * b) + b * b := by
-      sorry
-
+      rw [mul_comm b a]
+      rw [← two_mul]
 end
 
 -- Try these. For the second, use the theorems listed underneath.
@@ -106,11 +117,36 @@ section
 variable (a b c d : ℝ)
 
 example : (a + b) * (c + d) = a * c + a * d + b * c + b * d := by
-  sorry
+  calc
+    (a + b) * (c + d) = (a + b) * c + (a + b) * d := by
+      rw [mul_add]
+    _ = a * c + b * c + (a + b) * d := by
+      rw [add_mul]
+    _ = a * c + b * c + a * d + b * d := by
+      rw [add_mul, ← add_assoc]
+    _ = a * c + a * d + b * c + b * d := by
+      nth_rewrite 2 [add_comm]
+      rw [← add_assoc]
+      rw [add_comm ( a * d)]
 -- EXAMPLES.
 
 example (a b : ℝ) : (a + b) * (a - b) = a ^ 2 - b ^ 2 := by
-  sorry
+  calc
+    _ = (a + b) * a - (a + b) * b := by
+      rw [mul_sub]
+    _ = a * a + b * a - (a + b) * b := by
+      rw [add_mul]
+    _ = a * a + b * a - (a * b + b * b) := by
+      rw [add_mul]
+    _ = a * a + b * a - a * b - b * b := by
+      rw [← sub_sub]
+    _ = a ^ 2 +  b * a - b * a - b ^ 2 := by
+      repeat rw [← pow_two]
+      rw [mul_comm a b]
+    _ = a ^ 2 + (b * a - b * a) - b ^ 2 := by
+      rw [← add_sub]
+    _ = a ^ 2 - b ^ 2 := by
+      rw [sub_self, add_zero]
 
 #check pow_two a
 #check mul_sub a b c
