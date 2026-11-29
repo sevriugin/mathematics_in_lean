@@ -45,7 +45,10 @@ example (x : ℝ) : x ≤ x :=
 
 -- Try this.
 example (h₀ : a ≤ b) (h₁ : b < c) (h₂ : c ≤ d) (h₃ : d < e) : a < e := by
-  sorry
+  apply lt_of_le_of_lt h₀
+  apply lt_trans h₁
+  apply lt_of_le_of_lt h₂
+  exact h₃
 
 example (h₀ : a ≤ b) (h₁ : b < c) (h₂ : c ≤ d) (h₃ : d < e) : a < e := by
   linarith
@@ -86,21 +89,31 @@ example (h₀ : a ≤ b) (h₁ : c < d) : a + exp c + e < b + exp d + e := by
     apply exp_lt_exp.mpr h₁
   apply le_refl
 
-example (h₀ : d ≤ e) : c + exp (a + d) ≤ c + exp (a + e) := by sorry
+example (h₀ : d ≤ e) : c + exp (a + d) ≤ c + exp (a + e) := by
+  apply add_le_add_right at h₀
+  have h₁ := exp_le_exp.mpr (h₀ a)
+  apply add_le_add_right at h₁
+  exact (h₁ c)
 
 example : (0 : ℝ) < 1 := by norm_num
 
 example (h : a ≤ b) : log (1 + exp a) ≤ log (1 + exp b) := by
-  have h₀ : 0 < 1 + exp a := by sorry
+  have h₀ : 0 < 1 + exp a := by
+    have h₀₁: (0 : ℝ) < 1 := by norm_num
+    have h₀₂: 0 < exp a := exp_pos a
+    apply add_pos
+    · exact h₀₁
+    · exact h₀₂
   apply log_le_log h₀
-  sorry
+  apply add_le_add_right
+  apply exp_le_exp.mpr h
 
 example : 0 ≤ a ^ 2 := by
-  -- apply?
-  exact sq_nonneg a
+  apply sq_nonneg a
 
 example (h : a ≤ b) : c - exp b ≤ c - exp a := by
-  sorry
+  rw [← exp_le_exp, ← neg_le_neg_iff] at h
+  apply add_le_add_right h
 
 example : 2*a*b ≤ a^2 + b^2 := by
   have h : 0 ≤ a^2 - 2*a*b + b^2
@@ -120,8 +133,34 @@ example : 2*a*b ≤ a^2 + b^2 := by
     _ ≥ 0 := by apply pow_two_nonneg
   linarith
 
+#check mul_lt_mul_of_pos_right
+
 example : |a*b| ≤ (a^2 + b^2)/2 := by
-  sorry
+  have h₀ : 0 ≤ a^2 - 2*a*b + b^2 := by
+    calc
+      a^2 - 2*a*b + b^2 = (a - b)^2 := by ring
+      _ ≥ 0 := by apply pow_two_nonneg
+  have h₁ : 2*a*b ≤ a^2 + b^2 := by
+    calc
+      2*a*b = 2*a*b + 0 := by ring
+      _ ≤ 2*a*b + (a^2 - 2*a*b + b^2) := add_le_add (le_refl _) h₀
+      _ = a^2 + b^2 := by ring
+  have h₂ : (0 : ℝ) ≤ 2⁻¹ := by norm_num
+  have h₃ : 2*a*b*2⁻¹ ≤ (a^2 + b^2)*2⁻¹ := by
+    apply mul_le_mul_of_nonneg_right h₁ h₂
+  have h₄ : -(2*a*b) ≤ a^2 + b^2 := by
+    have : 0 ≤ (a + b)^2 := pow_two_nonneg _
+    nlinarith
+  have h₅ : -(2*a*b)*2⁻¹ ≤ (a^2 + b^2)*2⁻¹ := by
+    apply mul_le_mul_of_nonneg_right h₄ h₂
+  apply abs_le'.mpr
+  constructor
+  · calc a*b = 2*a*b*2⁻¹ := by ring
+      _ ≤ (a^2 + b^2)*2⁻¹ := h₃
+      _ = (a^2 + b^2)/2 := by ring
+  · calc -(a*b) = -(2*a*b)*2⁻¹ := by ring
+      _ ≤ (a^2 + b^2)*2⁻¹ := h₅
+      _ = (a^2 + b^2)/2 := by ring
 
 #check abs_le'.mpr
 
